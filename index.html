@@ -66,10 +66,13 @@ let TYPE = '全部';
 async function load() {
   try {
     const res = await fetch('resources.json?_=' + Date.now());
-    const j = await res.json();
-    DATA = j.resources || [];
+    let text = await res.text();
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);   // 去掉 BOM
+    const j = JSON.parse(text);
+    const payload = j.data || j;                                // 兼容 {code,data:{...}} 与裸结构
+    DATA = payload.resources || [];
     document.getElementById('updatedAt').textContent =
-      '更新于 ' + (j.updated_at ? new Date(j.updated_at).toLocaleString('zh-CN') : '未知') + ' · 共 ' + DATA.length + ' 条';
+      '更新于 ' + (payload.updated_at ? new Date(payload.updated_at).toLocaleString('zh-CN') : '未知') + ' · 共 ' + DATA.length + ' 条';
   } catch (e) {
     document.getElementById('updatedAt').textContent = '目录加载失败，稍后自动重试';
   }
