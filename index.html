@@ -46,7 +46,7 @@
   </div>
 
   <div class="searchbar">
-    <input id="q" type="search" placeholder="搜索资源名，如：三体 / 考研 / 短剧 / 明朝那些事儿">
+    <input id="q" type="search" placeholder="搜索全网资源 · 输入关键词后回车（如：三体 / 考研 / 短剧）">
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
       <span class="chip" id="deepBtn" style="border-color:var(--acc);color:var(--acc);">🌐 深度搜索全网（试运行）</span>
       <span class="stats" id="deepMsg" style="margin:0;"></span>
@@ -109,11 +109,20 @@ function render() {
     (!q || (r.title || '').toLowerCase().includes(q))
   ).slice(0, 300);
 
-  document.getElementById('stats').textContent = `匹配 ${list.length} 条`;
+  document.getElementById('stats').textContent = q ? `本地快照匹配 ${list.length} 条` : `快照共 ${DATA.length} 条`;
   const box = document.getElementById('list');
   box.innerHTML = '';
+
+  // 本地零命中 + 有关键词：自动触发全网深度搜索（每个关键词只自动触发一次）
+  if (list.length === 0 && q.length >= 2 && !autoSearched[q]) {
+    autoSearched[q] = true;
+    deepSearch();
+    box.innerHTML = '<div class="empty">本地快照没有匹配，正在全网深度搜索「' + esc(q) + '」…</div>';
+    return;
+  }
+
   if (list.length === 0) {
-    box.innerHTML = '<div class="empty">没有匹配的资源，换个关键词试试</div>';
+    box.innerHTML = '<div class="empty">快照里暂时没有「' + esc(q) + '」，点上方 🌐 深度搜索全网 试试</div>';
     return;
   }
   list.forEach(r => {
@@ -190,6 +199,14 @@ async function deepSearch() {
 }
 
 document.getElementById('deepBtn').addEventListener('click', deepSearch);
+
+/* 回车 = 深度搜全网 */
+document.getElementById('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') deepSearch();
+});
+
+/* 每个关键词只自动触发一次深度搜索的防抖记录 */
+const autoSearched = {};
 
 if (PROMO_URL) {
   const b = document.getElementById('promoBtn');
