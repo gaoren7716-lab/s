@@ -82,8 +82,28 @@ async function load() {
   }
   buildChips();
   render();
-  document.getElementById('q').addEventListener('input', render);
+  const qEl = document.getElementById('q');
+  let debounceTimer = null;
+  /* 输入即搜全网：800ms 防抖；清空则回到目录浏览 */
+  qEl.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    const q = qEl.value.trim();
+    if (!q) {
+      MODE = 'browse';
+      document.getElementById('chips').style.display = '';
+      msgEl.textContent = '';
+      render();
+      return;
+    }
+    debounceTimer = setTimeout(() => deepSearch(), 800);
+  });
+  qEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { clearTimeout(debounceTimer); deepSearch(); }
+  });
 }
+
+let MODE = 'browse';   // browse = 目录快照浏览 | deep = 全网搜索结果
+const msgEl = { set textContent(v) { document.getElementById('deepMsg').textContent = v; }, get textContent() { return document.getElementById('deepMsg').textContent; } };
 
 function buildChips() {
   const counts = {};
@@ -109,20 +129,12 @@ function render() {
     (!q || (r.title || '').toLowerCase().includes(q))
   ).slice(0, 300);
 
-  document.getElementById('stats').textContent = q ? `本地快照匹配 ${list.length} 条` : `快照共 ${DATA.length} 条`;
+  document.getElementById('stats').textContent = `快照共 ${DATA.length} 条`;
   const box = document.getElementById('list');
   box.innerHTML = '';
 
-  // 本地零命中 + 有关键词：自动触发全网深度搜索（每个关键词只自动触发一次）
-  if (list.length === 0 && q.length >= 2 && !autoSearched[q]) {
-    autoSearched[q] = true;
-    deepSearch();
-    box.innerHTML = '<div class="empty">本地快照没有匹配，正在全网深度搜索「' + esc(q) + '」…</div>';
-    return;
-  }
-
   if (list.length === 0) {
-    box.innerHTML = '<div class="empty">快照里暂时没有「' + esc(q) + '」，点上方 🌐 深度搜索全网 试试</div>';
+    box.innerHTML = '<div class="empty">快照暂无匹配，输入关键词回车即搜全网</div>';
     return;
   }
   list.forEach(r => {
@@ -164,10 +176,17 @@ async function getVerifiedSet() {
 
 async function deepSearch() {
   const kw = document.getElementById('q').value.trim();
-  const msg = document.getElementById('deepMsg');
   const box = document.getElementById('list');
-  if (!kw) { msg.textContent = '先输入关键词'; return; }
-  msg.textContent = '全网搜索中…（约 10-20 秒）';
+  if (!kw) {
+    MODE = 'browse';
+    document.getElementById('chips').style.display = '';
+    msgEl.textContent = '';
+    render();
+    return;
+  }
+  MODE = 'deep';
+  document.getElementById('chips').style.display = 'none';   // 深度模式下隐藏快照分类
+  msgEl.textContent = '全网搜索中…（约 10-20 秒）';
   document.getElementById('deepBtn').style.pointerEvents = 'none';
   try {
     const vset = await getVerifiedSet();
@@ -182,9 +201,8 @@ async function deepSearch() {
       }
     }
     // 你的收益链接排最前
-    flat.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.verified ? 1 : 0) - (a.verified ? 1 : 0));
-    TYPE = '深度';
-    document.getElementById('stats').textContent = `深度搜索「${kw}」命中 ${flat.length} 条`;
+    flat.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
+    document.getElementById('stats').textContent = `全网搜索「${kw}」命中 ${flat.length} 条`;
     box.innerHTML = '';
     if (flat.length === 0) { box.innerHTML = '<div class="empty">没搜到，换个关键词</div>'; return; }
     const seen = new Set();
@@ -207,24 +225,18 @@ async function deepSearch() {
         <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>`;
       box.appendChild(d);
     });
-    msg.textContent = mineCount > 0 ? `其中 ${mineCount} 条是你的收益链接 💰` : '';
+    msgEl.textContent = mineCount > 0 ? `其中 ${mineCount} 条是你的收益链接 💰` : '';
   } catch (e) {
-    msg.textContent = '深度搜索通道不可用（该域名需代理），已展示目录快照';
+    msgEl.textContent = '深度搜索通道不可用（该域名需代理），已展示目录快照';
+    MODE = 'browse';
+    document.getElementById('chips').style.display = '';
     render();
   } finally {
     document.getElementById('deepBtn').style.pointerEvents = '';
   }
 }
 
-document.getElementById('deepBtn').addEventListener('click', deepSearch);
-
-/* 回车 = 深度搜全网 */
-document.getElementById('q').addEventListener('keydown', e => {
-  if (e.key === 'Enter') deepSearch();
-});
-
-/* 每个关键词只自动触发一次深度搜索的防抖记录 */
-const autoSearched = {};
+document.getElementById('deepBtn').addEventListener('click', () => { if (document.getElementById('q').value.trim()) deepSearch(); });
 
 if (PROMO_URL) {
   const b = document.getElementById('promoBtn');
