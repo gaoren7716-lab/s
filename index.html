@@ -3,248 +3,386 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>网盘资源库 · 持续更新</title>
+<meta name="theme-color" content="#0b0d12">
+<title>盘库 · 全网网盘资源搜索</title>
 <style>
-  :root { --bg:#0f1115; --card:#171a21; --card2:#1d212b; --acc:#4f8cff; --ok:#2ecc71; --txt:#e8eaf0; --dim:#8b93a5; }
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:var(--bg); color:var(--txt); font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
-  .wrap { max-width:860px; margin:0 auto; padding:16px 14px 60px; }
-  header { text-align:center; padding:26px 0 10px; }
-  h1 { font-size:22px; letter-spacing:1px; }
-  .sub { color:var(--dim); font-size:12px; margin-top:6px; }
-  .banner { background:linear-gradient(135deg,#1c2a45,#16203a); border:1px solid #2a3b5e; border-radius:12px; padding:14px 16px; margin:16px 0; font-size:13px; line-height:1.7; }
-  .banner b { color:#7fb0ff; }
-  .banner .btn { display:inline-block; background:var(--acc); color:#fff; border-radius:8px; padding:6px 14px; margin-top:8px; text-decoration:none; font-size:13px; }
-  .searchbar { position:sticky; top:0; background:var(--bg); padding:10px 0; z-index:9; }
-  .searchbar input { width:100%; background:var(--card); border:1px solid #262c38; color:var(--txt); border-radius:10px; padding:12px 14px; font-size:14px; outline:none; }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
-  .chip { background:var(--card); border:1px solid #262c38; color:var(--dim); border-radius:20px; padding:6px 14px; font-size:12px; cursor:pointer; user-select:none; }
-  .chip.on { background:var(--acc); color:#fff; border-color:var(--acc); }
-  .stats { color:var(--dim); font-size:12px; margin:8px 0; }
-  .card { background:var(--card); border:1px solid #232936; border-radius:12px; padding:14px; margin:10px 0; transition:background .15s; }
-  .card:hover { background:var(--card2); }
-  .card .t { font-size:14.5px; line-height:1.5; margin-bottom:8px; word-break:break-all; }
-  .meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-  .badge { font-size:11px; border-radius:6px; padding:3px 8px; background:#242a36; color:var(--dim); }
-  .badge.ok { background:#123826; color:var(--ok); }
-  .go { display:inline-block; background:linear-gradient(135deg,#2f7bff,#5f5cff); color:#fff; text-decoration:none; border-radius:9px; padding:9px 18px; font-size:13.5px; font-weight:600; }
-  .empty { text-align:center; color:var(--dim); padding:40px 0; font-size:13px; }
-  footer { text-align:center; color:#525a6b; font-size:11px; margin-top:30px; line-height:1.8; }
+  :root{
+    --bg:#0b0d12; --bg2:#10131b; --surface:#151925; --surface2:#1b2030;
+    --border:#262c3d; --border2:#323a50;
+    --txt:#eef1f8; --dim:#8a93a8; --dim2:#626c82;
+    --acc:#5b8cff; --acc2:#8b6cff; --ok:#2fd68a; --warn:#ffb454;
+    --shadow:0 12px 40px rgba(0,0,0,.35);
+    --r:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+  /* 背景光晕 */
+  .glow{position:fixed;top:-180px;left:50%;transform:translateX(-50%);width:800px;height:500px;background:radial-gradient(ellipse,rgba(91,140,255,.10),transparent 65%);pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:0 16px 80px}
+
+  /* 顶栏 */
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 0}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.3px}
+  .logo i{font-style:normal;font-size:22px;filter:drop-shadow(0 2px 8px rgba(91,140,255,.5))}
+  .logo span{background:linear-gradient(90deg,#fff,#9ab4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hdr-right{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+
+  /* HERO */
+  .hero{text-align:center;padding:46px 0 26px}
+  .hero h1{font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-1px;line-height:1.25}
+  .hero h1 em{font-style:normal;background:linear-gradient(120deg,#5b8cff,#a06cff 60%,#ff7ab8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{color:var(--dim);font-size:13px;margin-top:10px}
+  .hero p b{color:var(--txt);font-weight:600}
+
+  /* 搜索框 */
+  .search-wrap{position:relative;margin:24px auto 0;max-width:680px;z-index:20}
+  .search-box{display:flex;align-items:center;background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:5px 6px 5px 18px;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+  .search-box:focus-within{border-color:var(--acc);box-shadow:0 0 0 4px rgba(91,140,255,.12),var(--shadow)}
+  .search-box svg{flex:none;color:var(--dim)}
+  .search-box input{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:15.5px;padding:12px 12px;min-width:0}
+  .search-box input::placeholder{color:var(--dim2)}
+  .search-btn{flex:none;background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;font-size:14px;font-weight:600;padding:12px 24px;border-radius:11px;transition:transform .15s,filter .15s;white-space:nowrap}
+  .search-btn:hover{filter:brightness(1.12)}
+  .search-btn:active{transform:scale(.97)}
+  .clear-btn{flex:none;color:var(--dim);padding:6px 8px;font-size:17px;display:none}
+  .clear-btn.show{display:block}
+
+  /* 热搜 */
+  .hot{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px auto 0;max-width:700px}
+  .hot-label{font-size:11.5px;color:var(--dim2);display:flex;align-items:center;gap:4px}
+  .hot-tag{font-size:12px;color:var(--dim);background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:5px 12px;transition:.18s}
+  .hot-tag:hover{color:var(--txt);border-color:var(--acc);background:rgba(91,140,255,.08)}
+
+  /* 说明条 */
+  .notice{margin:26px auto 0;background:linear-gradient(120deg,rgba(91,140,255,.07),rgba(139,108,255,.05));border:1px solid rgba(91,140,255,.18);border-radius:12px;padding:13px 16px;display:flex;gap:12px;align-items:center;font-size:12.5px;color:#b9c6e6;line-height:1.65;transition:opacity .2s,max-height .3s;overflow:hidden;max-height:120px}
+  .notice.hide{opacity:0;max-height:0;padding-top:0;padding-bottom:0;border-width:0;margin:0}
+  .notice i{font-style:normal;font-size:17px;flex:none}
+  .notice b{color:#dbe6ff}
+  .notice .promo{display:inline-block;margin-left:6px;color:var(--acc);border-bottom:1px dashed var(--acc);display:none}
+  .notice .promo.show{display:inline-block}
+
+  /* 工具条 */
+  .toolbar{position:sticky;top:0;z-index:15;background:rgba(11,13,18,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:14px 0 10px;margin-top:22px;border-bottom:1px solid transparent;transition:border-color .2s}
+  .toolbar.stuck{border-color:var(--border)}
+  .tabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;font-size:12.5px;color:var(--dim);background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:7px 15px;white-space:nowrap;transition:.18s;display:flex;align-items:center;gap:6px}
+  .tab:hover{color:var(--txt);border-color:var(--border2)}
+  .tab.on{background:linear-gradient(120deg,rgba(91,140,255,.18),rgba(139,108,255,.15));color:#b9d0ff;border-color:rgba(91,140,255,.5)}
+  .tab .n{font-size:11px;color:var(--dim2)}
+  .tab.on .n{color:#8fb0ff}
+  .meta-row{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 4px;font-size:12px;color:var(--dim)}
+  .meta-row b{color:var(--txt);font-weight:600}
+  .sort{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:3px}
+  .sort button{font-size:11.5px;color:var(--dim);padding:5px 10px;border-radius:6px;transition:.15s}
+  .sort button.on{background:var(--surface2);color:var(--txt)}
+
+  /* 结果列表 */
+  .list{margin-top:8px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px 17px;margin:9px 0;transition:transform .15s,border-color .15s,background .15s;animation:rise .3s ease both}
+  .card:hover{border-color:var(--border2);background:var(--surface2);transform:translateY(-1px)}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card-top{display:flex;align-items:flex-start;gap:12px}
+  .ficon{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:17px;background:linear-gradient(135deg,rgba(91,140,255,.16),rgba(139,108,255,.1));border:1px solid rgba(91,140,255,.2)}
+  .ctitle{flex:1;min-width:0}
+  .ctitle .name{font-size:14.5px;font-weight:600;line-height:1.45;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ctitle .sub{font-size:11.5px;color:var(--dim2);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .badge{font-size:10.5px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:5px;padding:3px 8px;white-space:nowrap}
+  .badge.disk{color:#9ab4ff;border-color:rgba(91,140,255,.3);background:rgba(91,140,255,.08)}
+  .badge.mine{color:var(--ok);border-color:rgba(47,214,138,.3);background:rgba(47,214,138,.08);font-weight:600}
+  .badge.date{font-variant-numeric:tabular-nums}
+  .card-actions{display:flex;gap:8px;margin-top:13px}
+  .btn-save{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;font-size:12.5px;font-weight:600;padding:9px 20px;border-radius:9px;transition:filter .15s,transform .15s;flex:1;max-width:200px}
+  .btn-save:hover{filter:brightness(1.12)}
+  .btn-save:active{transform:scale(.97)}
+  .btn-copy{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:var(--surface2);border:1px solid var(--border);color:var(--dim);font-size:12px;padding:9px 14px;border-radius:9px;transition:.15s}
+  .btn-copy:hover{color:var(--txt);border-color:var(--border2)}
+
+  /* 骨架屏 / 空状态 */
+  .skeleton{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);height:112px;margin:9px 0;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+  .empty{text-align:center;padding:70px 20px;color:var(--dim)}
+  .empty .ico{font-size:42px;opacity:.5;margin-bottom:12px}
+  .empty .t{font-size:15px;color:var(--txt);margin-bottom:6px}
+  .empty .s{font-size:12.5px}
+
+  footer{text-align:center;color:var(--dim2);font-size:11px;line-height:1.9;margin-top:50px;padding-top:20px;border-top:1px solid var(--border)}
+
+  /* Toast */
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border2);color:var(--txt);font-size:12.5px;padding:10px 18px;border-radius:100px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:640px){
+    .hero{padding:30px 0 18px}
+    .search-box{padding-left:14px;border-radius:14px}
+    .search-box input{font-size:14px;padding:10px 6px}
+    .search-btn{padding:10px 16px;font-size:13px}
+    .hot{gap:6px}
+    .hot-tag{font-size:11px;padding:4px 10px}
+    .card{padding:13px 14px}
+    .btn-save{max-width:none}
+    .notice{font-size:11.5px}
+  }
 </style>
 </head>
 <body>
+<div class="glow"></div>
 <div class="wrap">
   <header>
-    <h1>📦 网盘资源库</h1>
-    <div class="sub" id="updatedAt">加载中…</div>
+    <div class="logo"><i>📦</i><span>盘库</span></div>
+    <div class="hdr-right"><span class="dot"></span><span id="liveText">持续收录中</span></div>
   </header>
 
-  <div class="banner">
-    <b>资源保存说明：</b>点击「保存到夸克网盘」→ 登录夸克（手机号注册即可）→ 一键转存到自己网盘，永久在线看。<br>
-    手机端操作体验最佳，新用户注册后可扩容 <b>1TB 起步</b>。
-    <a class="btn" id="promoBtn" href="#" style="display:none">📱 没有夸克？手机注册领 1TB</a>
-  </div>
+  <section class="hero">
+    <h1>全网网盘资源 <em>一搜即得</em></h1>
+    <p>聚合 <b id="heroCount">—</b> 条资源 · 夸克 / 百度 / 阿里 / 迅雷 / UC · 即搜即存</p>
 
-  <div class="searchbar">
-    <input id="q" type="search" placeholder="搜索全网资源 · 输入关键词后回车（如：三体 / 考研 / 短剧）">
-    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
-      <span class="chip" id="deepBtn" style="border-color:var(--acc);color:var(--acc);">🌐 深度搜索全网（试运行）</span>
-      <span class="stats" id="deepMsg" style="margin:0;"></span>
+    <div class="search-wrap">
+      <form class="search-box" id="searchForm">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="搜索全网资源 · 三体 / 考研 / 短剧 / 学习…" autocomplete="off">
+        <button type="button" class="clear-btn" id="clearBtn" aria-label="清空">×</button>
+        <button type="submit" class="search-btn">搜索</button>
+      </form>
     </div>
-    <div class="chips" id="chips"></div>
-    <div class="stats" id="stats"></div>
+
+    <div class="hot" id="hotBox">
+      <span class="hot-label">🔥 热搜</span>
+      <span class="hot-tag" data-kw="三体">三体</span>
+      <span class="hot-tag" data-kw="明朝那些事儿">明朝那些事儿</span>
+      <span class="hot-tag" data-kw="庆余年">庆余年</span>
+      <span class="hot-tag" data-kw="考研">考研</span>
+      <span class="hot-tag" data-kw="短剧">短剧</span>
+      <span class="hot-tag" data-kw="学习">学习</span>
+    </div>
+  </section>
+
+  <div class="notice" id="notice">
+    <i>💡</i>
+    <div>点击「保存到网盘」→ 登录夸克（手机号注册即可）→ 一键转存到自己网盘，永久在线看。手机端体验最佳，新用户注册即得 <b>1TB</b> 起步空间。<a class="promo" id="promo" href="#" target="_blank">没有夸克？手机注册领 1TB →</a></div>
   </div>
 
-  <div id="list"></div>
-  <footer>资源均来自公开网络分享，仅用于学习交流，请在 24 小时内删除。<br>本站不存储任何文件 · 由 Cloudflare + GitHub Pages 驱动</footer>
+  <div class="toolbar" id="toolbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="meta-row">
+      <div id="stats">准备就绪</div>
+      <div class="sort" id="sortBox">
+        <button class="on" data-sort="hot">🔥 热门</button>
+        <button data-sort="new">🕐 最新</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list" id="list">
+    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+  </div>
+
+  <footer>
+    资源来自公开网络分享，仅供学习交流，请在 24 小时内删除。<br>
+    本站不存储任何文件 · Powered by Cloudflare Workers + GitHub Pages
+  </footer>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
-/* ====== 可配置项 ====== */
-const PROMO_URL = '';   // 你的夸克拉新推广落地页（申请官方推广位后填这里）
-
-/* ====== 数据加载 ====== */
-let DATA = [];
-let TYPE = '全部';
-
-async function load() {
-  try {
-    const res = await fetch('resources.json?_=' + Date.now());
-    let text = await res.text();
-    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);   // 去掉 BOM
-    const j = JSON.parse(text);
-    const payload = j.data || j;                                // 兼容 {code,data:{...}} 与裸结构
-    DATA = payload.resources || [];
-    document.getElementById('updatedAt').textContent =
-      '更新于 ' + (payload.updated_at ? new Date(payload.updated_at).toLocaleString('zh-CN') : '未知') + ' · 共 ' + DATA.length + ' 条';
-  } catch (e) {
-    document.getElementById('updatedAt').textContent = '目录加载失败，稍后自动重试';
-  }
-  buildChips();
-  render();
-  const qEl = document.getElementById('q');
-  let debounceTimer = null;
-  /* 输入即搜全网：800ms 防抖；清空则回到目录浏览 */
-  qEl.addEventListener('input', () => {
-    clearTimeout(debounceTimer);
-    const q = qEl.value.trim();
-    if (!q) {
-      MODE = 'browse';
-      document.getElementById('chips').style.display = '';
-      msgEl.textContent = '';
-      render();
-      return;
-    }
-    debounceTimer = setTimeout(() => deepSearch(), 800);
-  });
-  qEl.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { clearTimeout(debounceTimer); deepSearch(); }
-  });
-}
-
-let MODE = 'browse';   // browse = 目录快照浏览 | deep = 全网搜索结果
-const msgEl = { set textContent(v) { document.getElementById('deepMsg').textContent = v; }, get textContent() { return document.getElementById('deepMsg').textContent; } };
-
-function buildChips() {
-  const counts = {};
-  DATA.forEach(r => { counts[r.type] = (counts[r.type] || 0) + 1; });
-  const order = Object.entries(counts).sort((a,b) => b[1]-a[1]);
-  const box = document.getElementById('chips');
-  box.innerHTML = '';
-  ['全部', ...order.map(x => x[0])].forEach(t => {
-    const s = document.createElement('span');
-    s.className = 'chip' + (t === TYPE ? ' on' : '');
-    s.textContent = t === '全部' ? `全部 ${DATA.length}` : `${t} ${counts[t]}`;
-    s.onclick = () => { TYPE = t; buildChips(); render(); };
-    box.appendChild(s);
-  });
-}
-
-const TYPE_NAME = { quark:'夸克', baidu:'百度', aliyun:'阿里', uc:'UC', tianyi:'天翼', xunlei:'迅雷', '115':'115', '123':'123盘', mobile:'移动', magnet:'磁力', pikpak:'PikPak', guangya:'光鸭', others:'其他' };
-
-function render() {
-  const q = document.getElementById('q').value.trim().toLowerCase();
-  const list = DATA.filter(r =>
-    (TYPE === '全部' || r.type === TYPE) &&
-    (!q || (r.title || '').toLowerCase().includes(q))
-  ).slice(0, 300);
-
-  document.getElementById('stats').textContent = `快照共 ${DATA.length} 条`;
-  const box = document.getElementById('list');
-  box.innerHTML = '';
-
-  if (list.length === 0) {
-    box.innerHTML = '<div class="empty">快照暂无匹配，输入关键词回车即搜全网</div>';
-    return;
-  }
-  list.forEach(r => {
-    const d = document.createElement('div');
-    d.className = 'card';
-    const name = TYPE_NAME[r.type] || r.type || '网盘';
-    d.innerHTML = `
-      <div class="t">${esc(r.title)}</div>
-      <div class="meta">
-        <span class="badge">${esc(name)}</span>
-        ${r.verified ? '<span class="badge ok">✅ 已验证有效</span>' : ''}
-        ${r.updated ? `<span class="badge">${esc(String(r.updated).slice(0,10))}</span>` : ''}
-      </div>
-      <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>`;
-    box.appendChild(d);
-  });
-}
-
-function esc(s) {
-  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-/* ====== 深度搜索：直调 Worker 全网聚合（TG 频道 + 插件源 + 索引库） ======
-   注：Workers.dev 域名在国内被阻断，此功能需代理环境；无代理用户看目录快照即可 */
+/* ============ 配置 ============ */
 const WORKER_API = 'https://s.gaoren7716.workers.dev';
-let verifiedSet = null;   // 洗白过的链接集合（= 你自己的分享链，拉新归因）
+const PROMO_URL = '';          // 夸克官方推广落地页（申请后填入）
 
-async function getVerifiedSet() {
-  if (verifiedSet) return verifiedSet;
-  try {
-    const r = await fetch(WORKER_API + '/api/index/catalog?limit=500', { signal: AbortSignal.timeout(20000) });
+/* ============ 状态 ============ */
+let DATA = [];          // 当前展示条目
+let SNAPSHOT = [];      // 目录快照
+let TYPE = '全部';
+let SORT = 'hot';
+let MODE = 'browse';    // browse | deep
+let verifiedSet = new Set();
+let lastQuery = '';
+let reqSeq = 0;         // 竞态保护：只渲染最后一次请求
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPE_NAME = { quark:'夸克', baidu:'百度', aliyun:'阿里', uc:'UC', tianyi:'天翼', xunlei:'迅雷', '115':'115', '123':'123盘', mobile:'移动', magnet:'磁力', pikpak:'PikPak', guangya:'光鸭', others:'其他' };
+const TYPE_ICON = { quark:'🟣', baidu:'🔵', aliyun:'🟠', uc:'🟡', tianyi:'🔷', xunlei:'🔴', '115':'🟢', '123':'🟤', mobile:'📱', magnet:'🧲', pikpak:'🟚', guangya:'🦆', others:'📁' };
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ============ 初始化 ============ */
+async function init(){
+  if (PROMO_URL){ const a=$('promo'); a.href=PROMO_URL; a.classList.add('show'); }
+  await Promise.all([loadSnapshot(), loadVerified()]);
+
+  $('hotBox').querySelectorAll('.hot-tag').forEach(tag => {
+    tag.onclick = () => { $('q').value = tag.dataset.kw; $('clearBtn').classList.add('show'); doSearch(); };
+  });
+  $('q').addEventListener('input', () => {
+    $('clearBtn').classList.toggle('show', !!$('q').value);
+    clearTimeout(init._timer);
+    if (!$('q').value.trim()){ backToBrowse(); return; }
+    init._timer = setTimeout(doSearch, 700);
+  });
+  $('clearBtn').onclick = () => { $('q').value=''; $('clearBtn').classList.remove('show'); backToBrowse(); };
+  $('searchForm').onsubmit = e => { e.preventDefault(); doSearch(); };
+  $('sortBox').querySelectorAll('button').forEach(b => {
+    b.onclick = () => { SORT=b.dataset.sort; $('sortBox').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); renderList(); };
+  });
+  $('toolbar') && window.addEventListener('scroll', () => {
+    $('toolbar').classList.toggle('stuck', window.scrollY > 120);
+  }, {passive:true});
+}
+
+async function loadSnapshot(){
+  try{
+    const r = await fetch('resources.json?_=' + Date.now());
+    let text = await r.text();
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const j = JSON.parse(text), payload = j.data || j;
+    SNAPSHOT = (payload.resources || []).map(r => ({...r, mine: verifiedSet.has(r.url)}));
+    $('heroCount').textContent = (payload.count || SNAPSHOT.length).toLocaleString();
+    $('liveText').textContent = payload.updated_at ? '更新于 ' + new Date(payload.updated_at).toLocaleDateString('zh-CN') : '持续收录中';
+  }catch(e){ SNAPSHOT = []; }
+}
+
+async function loadVerified(){
+  try{
+    const r = await fetch(WORKER_API + '/api/index/catalog?limit=500', {signal: AbortSignal.timeout(15000)});
     const j = await r.json();
     verifiedSet = new Set((j.data?.resources || []).filter(x => x.verified).map(x => x.url));
-  } catch {
-    verifiedSet = new Set();
-  }
-  return verifiedSet;
+  }catch(e){ verifiedSet = new Set(); }
 }
 
-async function deepSearch() {
-  const kw = document.getElementById('q').value.trim();
-  const box = document.getElementById('list');
-  if (!kw) {
-    MODE = 'browse';
-    document.getElementById('chips').style.display = '';
-    msgEl.textContent = '';
-    render();
-    return;
-  }
+/* ============ 搜索 ============ */
+async function doSearch(){
+  const kw = $('q').value.trim();
+  if (!kw){ backToBrowse(); return; }
+  lastQuery = kw;
+  const seq = ++reqSeq;
   MODE = 'deep';
-  document.getElementById('chips').style.display = 'none';   // 深度模式下隐藏快照分类
-  msgEl.textContent = '全网搜索中…（约 10-20 秒）';
-  document.getElementById('deepBtn').style.pointerEvents = 'none';
-  try {
-    const vset = await getVerifiedSet();
-    const res = await fetch(WORKER_API + '/api/search?kw=' + encodeURIComponent(kw), { signal: AbortSignal.timeout(45000) });
+  $('notice').classList.add('hide');
+  $('hotBox').style.display = 'none';
+  $('stats').innerHTML = '🔍 全网搜索中… <span style="color:var(--dim2)">频道 / 插件 / 索引 三路并发</span>';
+  $('list').innerHTML = '<div class="skeleton"></div>'.repeat(4);
+  window.scrollTo({top: $('toolbar').offsetTop - 10, behavior:'smooth'});
+
+  try{
+    const res = await fetch(WORKER_API + '/api/search?kw=' + encodeURIComponent(kw), {signal: AbortSignal.timeout(50000)});
     const j = await res.json();
-    const merged = (j.merged_by_type || j.data?.merged_by_type || {});
+    if (seq !== reqSeq) return; // 竞态：丢弃旧结果
+    const merged = j.merged_by_type || j.data?.merged_by_type || {};
     const flat = [];
-    for (const [type, arr] of Object.entries(merged)) {
-      for (const it of arr || []) {
-        const isMine = vset.has(it.url);   // 你的洗白链接才打标
-        flat.push({ title: it.note || it.url, url: it.url, type, updated: (it.datetime || '').slice(0, 10), verified: isMine, mine: isMine });
+    for (const [type, arr] of Object.entries(merged)){
+      for (const it of (arr || [])){
+        flat.push({
+          title: it.note || it.url,
+          url: it.url,
+          type,
+          updated: (it.datetime || '').slice(0,10),
+          mine: verifiedSet.has(it.url)
+        });
       }
     }
-    // 你的收益链接排最前
-    flat.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
-    document.getElementById('stats').textContent = `全网搜索「${kw}」命中 ${flat.length} 条`;
-    box.innerHTML = '';
-    if (flat.length === 0) { box.innerHTML = '<div class="empty">没搜到，换个关键词</div>'; return; }
+    // 去重（按 url），收益链排前
     const seen = new Set();
-    let mineCount = 0;
-    flat.slice(0, 300).forEach(r => {
-      if (seen.has(r.url)) return;
-      seen.add(r.url);
-      if (r.mine) mineCount++;
-      const d = document.createElement('div');
-      d.className = 'card';
-      const name = TYPE_NAME[r.type] || r.type || '网盘';
-      const badge = r.mine ? '<span class="badge ok">💰 收益链接</span>' : (r.verified ? '<span class="badge ok">✅ 已验证有效</span>' : '');
-      d.innerHTML = `
-        <div class="t">${esc(r.title)}</div>
-        <div class="meta">
-          <span class="badge">${esc(name)}</span>
-          ${badge}
-          ${r.updated ? `<span class="badge">${esc(r.updated)}</span>` : ''}
-        </div>
-        <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>`;
-      box.appendChild(d);
-    });
-    msgEl.textContent = mineCount > 0 ? `其中 ${mineCount} 条是你的收益链接 💰` : '';
-  } catch (e) {
-    msgEl.textContent = '深度搜索通道不可用（该域名需代理），已展示目录快照';
-    MODE = 'browse';
-    document.getElementById('chips').style.display = '';
-    render();
-  } finally {
-    document.getElementById('deepBtn').style.pointerEvents = '';
+    DATA = flat.filter(x => !seen.has(x.url) && seen.add(x.url));
+    DATA.sort((a,b) => (b.mine?1:0)-(a.mine?1:0));
+    const mineN = DATA.filter(x=>x.mine).length;
+    $('stats').innerHTML = `全网搜索「<b>${esc(kw)}</b>」命中 <b>${DATA.length}</b> 条${mineN ? ` · <span style="color:var(--ok)">💰 ${mineN} 条收益链接</span>` : ''}`;
+    buildTabs();
+    renderList();
+  }catch(e){
+    if (seq !== reqSeq) return;
+    $('stats').textContent = '⚠️ 搜索通道暂不可用（该域名需代理环境）';
+    backToBrowse();
   }
 }
 
-document.getElementById('deepBtn').addEventListener('click', () => { if (document.getElementById('q').value.trim()) deepSearch(); });
-
-if (PROMO_URL) {
-  const b = document.getElementById('promoBtn');
-  b.href = PROMO_URL;
-  b.style.display = 'inline-block';
+function backToBrowse(){
+  MODE = 'browse';
+  DATA = SNAPSHOT.map(r => ({...r, mine: verifiedSet.has(r.url)}));
+  TYPE = '全部';
+  $('hotBox').style.display = '';
+  $('notice').classList.remove('hide');
+  $('stats').innerHTML = `资源目录 <b>${DATA.length}</b> 条 · 输入关键词回车搜全网`;
+  buildTabs();
+  renderList();
 }
 
-load();
+/* ============ 渲染 ============ */
+function buildTabs(){
+  const counts = {};
+  DATA.forEach(r => counts[r.type] = (counts[r.type]||0)+1);
+  const entries = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const box = $('tabs');
+  box.innerHTML = '';
+  const mk = (t, n) => {
+    const d = document.createElement('div');
+    d.className = 'tab' + (t===TYPE?' on':'');
+    d.innerHTML = `${t==='全部'?'🌐':(TYPE_ICON[t]||'📁')} ${esc(t==='全部'?'全部':(TYPE_NAME[t]||t))} <span class="n">${n}</span>`;
+    d.onclick = () => { TYPE=t; buildTabs(); renderList(); };
+    box.appendChild(d);
+  };
+  mk('全部', DATA.length);
+  entries.forEach(([t,n]) => mk(t,n));
+}
+
+function renderList(){
+  const q = MODE === 'browse' ? $('q').value.trim().toLowerCase() : '';
+  let list = DATA.filter(r => (TYPE==='全部'||r.type===TYPE) && (!q || (r.title||'').toLowerCase().includes(q)));
+  if (SORT === 'new') list.sort((a,b)=> (b.updated||'').localeCompare(a.updated||''));
+  list = list.slice(0,300);
+
+  const box = $('list');
+  box.innerHTML = '';
+  if (list.length === 0){
+    box.innerHTML = '<div class="empty"><div class="ico">🔍</div><div class="t">没有匹配的资源</div><div class="s">换个关键词试试，或点上方热搜标签</div></div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  list.forEach((r,i) => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.style.animationDelay = Math.min(i*18, 260) + 'ms';
+    const name = TYPE_NAME[r.type] || r.type || '网盘';
+    const icon = TYPE_ICON[r.type] || '📁';
+    d.innerHTML = `
+      <div class="card-top">
+        <div class="ficon">${icon}</div>
+        <div class="ctitle">
+          <div class="name">${esc(r.title)}</div>
+          <div class="sub"><span>${esc(name)}网盘</span>${r.updated?`<span>${esc(r.updated)}</span>`:''}</div>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge disk">${esc(name)}</span>
+        ${r.mine ? '<span class="badge mine">💰 收益链接</span>' : ''}
+        ${r.updated ? `<span class="badge date">${esc(r.updated)}</span>` : ''}
+      </div>
+      <div class="card-actions">
+        <a class="btn-save" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>
+        <button class="btn-copy" data-url="${esc(r.url)}">📋 复制链接</button>
+      </div>`;
+    frag.appendChild(d);
+  });
+  box.appendChild(frag);
+  box.querySelectorAll('.btn-copy').forEach(b => {
+    b.onclick = async () => {
+      try{ await navigator.clipboard.writeText(b.dataset.url); toast('链接已复制'); }
+      catch(e){
+        const ta=document.createElement('textarea'); ta.value=b.dataset.url; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove(); toast('链接已复制');
+      }
+    };
+  });
+}
+
+init();
 </script>
 </body>
 </html>
