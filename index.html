@@ -148,6 +148,19 @@ function esc(s) {
 /* ====== 深度搜索：直调 Worker 全网聚合（TG 频道 + 插件源 + 索引库） ======
    注：Workers.dev 域名在国内被阻断，此功能需代理环境；无代理用户看目录快照即可 */
 const WORKER_API = 'https://s.gaoren7716.workers.dev';
+let verifiedSet = null;   // 洗白过的链接集合（= 你自己的分享链，拉新归因）
+
+async function getVerifiedSet() {
+  if (verifiedSet) return verifiedSet;
+  try {
+    const r = await fetch(WORKER_API + '/api/index/catalog?limit=500', { signal: AbortSignal.timeout(20000) });
+    const j = await r.json();
+    verifiedSet = new Set((j.data?.resources || []).filter(x => x.verified).map(x => x.url));
+  } catch {
+    verifiedSet = new Set();
+  }
+  return verifiedSet;
+}
 
 async function deepSearch() {
   const kw = document.getElementById('q').value.trim();
@@ -157,39 +170,44 @@ async function deepSearch() {
   msg.textContent = '全网搜索中…（约 10-20 秒）';
   document.getElementById('deepBtn').style.pointerEvents = 'none';
   try {
+    const vset = await getVerifiedSet();
     const res = await fetch(WORKER_API + '/api/search?kw=' + encodeURIComponent(kw), { signal: AbortSignal.timeout(45000) });
     const j = await res.json();
     const merged = (j.merged_by_type || j.data?.merged_by_type || {});
     const flat = [];
     for (const [type, arr] of Object.entries(merged)) {
       for (const it of arr || []) {
-        flat.push({ title: it.note || it.url, url: it.url, type, updated: (it.datetime || '').slice(0, 10), verified: (it.source || '').startsWith('index') || (it.source || '').startsWith('native') });
+        const isMine = vset.has(it.url);   // 你的洗白链接才打标
+        flat.push({ title: it.note || it.url, url: it.url, type, updated: (it.datetime || '').slice(0, 10), verified: isMine, mine: isMine });
       }
     }
-    // 已验证的（洗白链）排前
-    flat.sort((a, b) => (b.verified ? 1 : 0) - (a.verified ? 1 : 0));
+    // 你的收益链接排最前
+    flat.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.verified ? 1 : 0) - (a.verified ? 1 : 0));
     TYPE = '深度';
     document.getElementById('stats').textContent = `深度搜索「${kw}」命中 ${flat.length} 条`;
     box.innerHTML = '';
     if (flat.length === 0) { box.innerHTML = '<div class="empty">没搜到，换个关键词</div>'; return; }
     const seen = new Set();
+    let mineCount = 0;
     flat.slice(0, 300).forEach(r => {
       if (seen.has(r.url)) return;
       seen.add(r.url);
+      if (r.mine) mineCount++;
       const d = document.createElement('div');
       d.className = 'card';
       const name = TYPE_NAME[r.type] || r.type || '网盘';
+      const badge = r.mine ? '<span class="badge ok">💰 收益链接</span>' : (r.verified ? '<span class="badge ok">✅ 已验证有效</span>' : '');
       d.innerHTML = `
         <div class="t">${esc(r.title)}</div>
         <div class="meta">
           <span class="badge">${esc(name)}</span>
-          ${r.verified ? '<span class="badge ok">✅ 已验证有效</span>' : ''}
+          ${badge}
           ${r.updated ? `<span class="badge">${esc(r.updated)}</span>` : ''}
         </div>
         <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>`;
       box.appendChild(d);
     });
-    msg.textContent = '';
+    msg.textContent = mineCount > 0 ? `其中 ${mineCount} 条是你的收益链接 💰` : '';
   } catch (e) {
     msg.textContent = '深度搜索通道不可用（该域名需代理），已展示目录快照';
     render();
