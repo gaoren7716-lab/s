@@ -274,7 +274,7 @@ async function doSearch(){
   window.scrollTo({top: $('toolbar').offsetTop - 10, behavior:'smooth'});
 
   try{
-    const res = await fetch(WORKER_API + '/api/search?kw=' + encodeURIComponent(kw), {signal: AbortSignal.timeout(50000)});
+    const res = await fetch(WORKER_API + '/api/search?kw=' + encodeURIComponent(kw), {signal: AbortSignal.timeout(12000)});
     const j = await res.json();
     if (seq !== reqSeq) return; // 竞态：丢弃旧结果
     const merged = j.merged_by_type || j.data?.merged_by_type || {};
@@ -300,9 +300,23 @@ async function doSearch(){
     renderList();
   }catch(e){
     if (seq !== reqSeq) return;
-    $('stats').textContent = '⚠️ 搜索通道暂不可用（该域名需代理环境）';
-    backToBrowse();
+    $('stats').innerHTML = '⛔ 全网通道不可用（无代理网络）· 已为你搜索站内资源库';
+    localFuzzy(kw);
   }
+}
+
+/** 站内资源库模糊搜索：关键词分词任一命中（全网通道被墙时的降级路径） */
+function localFuzzy(kw){
+  MODE = 'browse';
+  const tokens = kw.toLowerCase().split(/\s+/).filter(Boolean);
+  DATA = SNAPSHOT
+    .map(r => ({...r, mine: verifiedSet.has(r.url), _s: tokens.filter(tk => (r.title||'').toLowerCase().includes(tk)).length}))
+    .filter(x => x._s > 0)
+    .sort((a,b) => b._s - a._s);
+  TYPE = '全部';
+  $('hotBox').style.display = 'none';
+  buildTabs();
+  renderList();
 }
 
 function backToBrowse(){
@@ -336,7 +350,8 @@ function buildTabs(){
 
 function renderList(){
   const q = MODE === 'browse' ? $('q').value.trim().toLowerCase() : '';
-  let list = DATA.filter(r => (TYPE==='全部'||r.type===TYPE) && (!q || (r.title||'').toLowerCase().includes(q)));
+  const tokens = q.split(/\s+/).filter(Boolean);
+  let list = DATA.filter(r => (TYPE==='全部'||r.type===TYPE) && (!tokens.length || tokens.some(tk => (r.title||'').toLowerCase().includes(tk))));
   if (SORT === 'new') list.sort((a,b)=> (b.updated||'').localeCompare(a.updated||''));
   list = list.slice(0,300);
 
