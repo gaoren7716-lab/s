@@ -47,6 +47,10 @@
 
   <div class="searchbar">
     <input id="q" type="search" placeholder="搜索资源名，如：三体 / 考研 / 短剧 / 明朝那些事儿">
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+      <span class="chip" id="deepBtn" style="border-color:var(--acc);color:var(--acc);">🌐 深度搜索全网（试运行）</span>
+      <span class="stats" id="deepMsg" style="margin:0;"></span>
+    </div>
     <div class="chips" id="chips"></div>
     <div class="stats" id="stats"></div>
   </div>
@@ -131,6 +135,61 @@ function render() {
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+/* ====== 深度搜索：直调 Worker 全网聚合（TG 频道 + 插件源 + 索引库） ======
+   注：Workers.dev 域名在国内被阻断，此功能需代理环境；无代理用户看目录快照即可 */
+const WORKER_API = 'https://s.gaoren7716.workers.dev';
+
+async function deepSearch() {
+  const kw = document.getElementById('q').value.trim();
+  const msg = document.getElementById('deepMsg');
+  const box = document.getElementById('list');
+  if (!kw) { msg.textContent = '先输入关键词'; return; }
+  msg.textContent = '全网搜索中…（约 10-20 秒）';
+  document.getElementById('deepBtn').style.pointerEvents = 'none';
+  try {
+    const res = await fetch(WORKER_API + '/api/search?kw=' + encodeURIComponent(kw), { signal: AbortSignal.timeout(45000) });
+    const j = await res.json();
+    const merged = (j.merged_by_type || j.data?.merged_by_type || {});
+    const flat = [];
+    for (const [type, arr] of Object.entries(merged)) {
+      for (const it of arr || []) {
+        flat.push({ title: it.note || it.url, url: it.url, type, updated: (it.datetime || '').slice(0, 10), verified: (it.source || '').startsWith('index') || (it.source || '').startsWith('native') });
+      }
+    }
+    // 已验证的（洗白链）排前
+    flat.sort((a, b) => (b.verified ? 1 : 0) - (a.verified ? 1 : 0));
+    TYPE = '深度';
+    document.getElementById('stats').textContent = `深度搜索「${kw}」命中 ${flat.length} 条`;
+    box.innerHTML = '';
+    if (flat.length === 0) { box.innerHTML = '<div class="empty">没搜到，换个关键词</div>'; return; }
+    const seen = new Set();
+    flat.slice(0, 300).forEach(r => {
+      if (seen.has(r.url)) return;
+      seen.add(r.url);
+      const d = document.createElement('div');
+      d.className = 'card';
+      const name = TYPE_NAME[r.type] || r.type || '网盘';
+      d.innerHTML = `
+        <div class="t">${esc(r.title)}</div>
+        <div class="meta">
+          <span class="badge">${esc(name)}</span>
+          ${r.verified ? '<span class="badge ok">✅ 已验证有效</span>' : ''}
+          ${r.updated ? `<span class="badge">${esc(r.updated)}</span>` : ''}
+        </div>
+        <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>`;
+      box.appendChild(d);
+    });
+    msg.textContent = '';
+  } catch (e) {
+    msg.textContent = '深度搜索通道不可用（该域名需代理），已展示目录快照';
+    render();
+  } finally {
+    document.getElementById('deepBtn').style.pointerEvents = '';
+  }
+}
+
+document.getElementById('deepBtn').addEventListener('click', deepSearch);
 
 if (PROMO_URL) {
   const b = document.getElementById('promoBtn');
