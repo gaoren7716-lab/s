@@ -29,11 +29,7 @@
   .hdr-right{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
   .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
 
-  .hero{text-align:center;min-height:calc(100vh - 200px);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 0 10px;transition:min-height .2s}
-  .hero.compact{min-height:auto;padding:14px 0 8px}
-  .hero.compact h1{font-size:20px;margin-bottom:6px}
-  .hero.compact .trust{display:none;margin:0}
-  .hero.compact .search-wrap{margin-top:0}
+  .hero{text-align:center;padding:clamp(50px, 9vh, 110px) 0 26px}
   .hero h1{font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-1px;line-height:1.25}
   .hero h1 em{font-style:normal;background:linear-gradient(120deg,#5b8cff,#a06cff 60%,#ff7ab8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
   .hero p{color:var(--dim);font-size:13px;margin-top:10px}
@@ -188,14 +184,8 @@
 
   </section>
 
-  <div class="home-nav" id="homeNav">
-    <button data-sec="cats">📚 分类找资源</button>
-    <button data-sec="rank">🔥 热搜榜</button>
-    <button data-sec="feed">🆕 最近收录</button>
-  </div>
-
-  <!-- 首页板块（点击上方按钮展开） -->
-  <div id="homeSecs" style="display:none">
+  <!-- 首页板块 -->
+  <div id="homeSecs">
     <div class="sec">
       <div class="sec-t">📚 按需求找资料</div>
       <div class="cat-grid" id="catGrid"></div>
@@ -275,16 +265,13 @@ function toast(msg){
 /* ============ 视图切换 ============ */
 function showHome(){
   MODE = 'browse'; CAT = null;
-  $('homeSecs').style.display = 'none';
-  $('homeNav').style.display = '';
+  $('homeSecs').style.display = '';
   $('toolbar').classList.remove('show');
   $('list').style.display = 'none';
 }
 
 function showResults(crumbTitle){
-  $('heroSec').classList.add('compact');
   $('homeSecs').style.display = 'none';
-  $('homeNav').style.display = 'none';
   $('toolbar').classList.add('show');
   $('list').style.display = '';
   $('crumbTitle').textContent = crumbTitle;
@@ -301,14 +288,6 @@ async function init(){
   if (PROMO_URL){ const a=$('promo'); a.href=PROMO_URL; a.style.display='inline'; }
   await Promise.all([loadSnapshot(), loadVerified()]);
   buildCatGrid(); buildRank(); buildFeed();
-
-  $('homeNav').querySelectorAll('button').forEach(b => {
-    b.onclick = () => {
-      $('homeSecs').style.display = 'block';
-      const sec = {cats:'catGrid', rank:'rank', feed:'feed'}[b.dataset.sec];
-      document.getElementById(sec).scrollIntoView({behavior:'smooth', block:'start'});
-    };
-  });
 
   const qEl = $('q');
   let timer = null;
