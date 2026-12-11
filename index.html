@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>网盘资源库 · 持续更新</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --card2:#1d212b; --acc:#4f8cff; --ok:#2ecc71; --txt:#e8eaf0; --dim:#8b93a5; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--txt); font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:860px; margin:0 auto; padding:16px 14px 60px; }
+  header { text-align:center; padding:26px 0 10px; }
+  h1 { font-size:22px; letter-spacing:1px; }
+  .sub { color:var(--dim); font-size:12px; margin-top:6px; }
+  .banner { background:linear-gradient(135deg,#1c2a45,#16203a); border:1px solid #2a3b5e; border-radius:12px; padding:14px 16px; margin:16px 0; font-size:13px; line-height:1.7; }
+  .banner b { color:#7fb0ff; }
+  .banner .btn { display:inline-block; background:var(--acc); color:#fff; border-radius:8px; padding:6px 14px; margin-top:8px; text-decoration:none; font-size:13px; }
+  .searchbar { position:sticky; top:0; background:var(--bg); padding:10px 0; z-index:9; }
+  .searchbar input { width:100%; background:var(--card); border:1px solid #262c38; color:var(--txt); border-radius:10px; padding:12px 14px; font-size:14px; outline:none; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
+  .chip { background:var(--card); border:1px solid #262c38; color:var(--dim); border-radius:20px; padding:6px 14px; font-size:12px; cursor:pointer; user-select:none; }
+  .chip.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .stats { color:var(--dim); font-size:12px; margin:8px 0; }
+  .card { background:var(--card); border:1px solid #232936; border-radius:12px; padding:14px; margin:10px 0; transition:background .15s; }
+  .card:hover { background:var(--card2); }
+  .card .t { font-size:14.5px; line-height:1.5; margin-bottom:8px; word-break:break-all; }
+  .meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .badge { font-size:11px; border-radius:6px; padding:3px 8px; background:#242a36; color:var(--dim); }
+  .badge.ok { background:#123826; color:var(--ok); }
+  .go { display:inline-block; background:linear-gradient(135deg,#2f7bff,#5f5cff); color:#fff; text-decoration:none; border-radius:9px; padding:9px 18px; font-size:13.5px; font-weight:600; }
+  .empty { text-align:center; color:var(--dim); padding:40px 0; font-size:13px; }
+  footer { text-align:center; color:#525a6b; font-size:11px; margin-top:30px; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📦 网盘资源库</h1>
+    <div class="sub" id="updatedAt">加载中…</div>
+  </header>
+
+  <div class="banner">
+    <b>资源保存说明：</b>点击「保存到夸克网盘」→ 登录夸克（手机号注册即可）→ 一键转存到自己网盘，永久在线看。<br>
+    手机端操作体验最佳，新用户注册后可扩容 <b>1TB 起步</b>。
+    <a class="btn" id="promoBtn" href="#" style="display:none">📱 没有夸克？手机注册领 1TB</a>
+  </div>
+
+  <div class="searchbar">
+    <input id="q" type="search" placeholder="搜索资源名，如：三体 / 考研 / 短剧 / 明朝那些事儿">
+    <div class="chips" id="chips"></div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div id="list"></div>
+  <footer>资源均来自公开网络分享，仅用于学习交流，请在 24 小时内删除。<br>本站不存储任何文件 · 由 Cloudflare + GitHub Pages 驱动</footer>
+</div>
+
+<script>
+/* ====== 可配置项 ====== */
+const PROMO_URL = '';   // 你的夸克拉新推广落地页（申请官方推广位后填这里）
+
+/* ====== 数据加载 ====== */
+let DATA = [];
+let TYPE = '全部';
+
+async function load() {
+  try {
+    const res = await fetch('resources.json?_=' + Date.now());
+    const j = await res.json();
+    DATA = j.resources || [];
+    document.getElementById('updatedAt').textContent =
+      '更新于 ' + (j.updated_at ? new Date(j.updated_at).toLocaleString('zh-CN') : '未知') + ' · 共 ' + DATA.length + ' 条';
+  } catch (e) {
+    document.getElementById('updatedAt').textContent = '目录加载失败，稍后自动重试';
+  }
+  buildChips();
+  render();
+  document.getElementById('q').addEventListener('input', render);
+}
+
+function buildChips() {
+  const counts = {};
+  DATA.forEach(r => { counts[r.type] = (counts[r.type] || 0) + 1; });
+  const order = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  const box = document.getElementById('chips');
+  box.innerHTML = '';
+  ['全部', ...order.map(x => x[0])].forEach(t => {
+    const s = document.createElement('span');
+    s.className = 'chip' + (t === TYPE ? ' on' : '');
+    s.textContent = t === '全部' ? `全部 ${DATA.length}` : `${t} ${counts[t]}`;
+    s.onclick = () => { TYPE = t; buildChips(); render(); };
+    box.appendChild(s);
+  });
+}
+
+const TYPE_NAME = { quark:'夸克', baidu:'百度', aliyun:'阿里', uc:'UC', tianyi:'天翼', xunlei:'迅雷', '115':'115', '123':'123盘', mobile:'移动', magnet:'磁力', pikpak:'PikPak', guangya:'光鸭', others:'其他' };
+
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const list = DATA.filter(r =>
+    (TYPE === '全部' || r.type === TYPE) &&
+    (!q || (r.title || '').toLowerCase().includes(q))
+  ).slice(0, 300);
+
+  document.getElementById('stats').textContent = `匹配 ${list.length} 条`;
+  const box = document.getElementById('list');
+  box.innerHTML = '';
+  if (list.length === 0) {
+    box.innerHTML = '<div class="empty">没有匹配的资源，换个关键词试试</div>';
+    return;
+  }
+  list.forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    const name = TYPE_NAME[r.type] || r.type || '网盘';
+    d.innerHTML = `
+      <div class="t">${esc(r.title)}</div>
+      <div class="meta">
+        <span class="badge">${esc(name)}</span>
+        ${r.verified ? '<span class="badge ok">✅ 已验证有效</span>' : ''}
+        ${r.updated ? `<span class="badge">${esc(String(r.updated).slice(0,10))}</span>` : ''}
+      </div>
+      <a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>`;
+    box.appendChild(d);
+  });
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+if (PROMO_URL) {
+  const b = document.getElementById('promoBtn');
+  b.href = PROMO_URL;
+  b.style.display = 'inline-block';
+}
+
+load();
+</script>
+</body>
+</html>
