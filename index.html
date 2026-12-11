@@ -368,6 +368,11 @@ function renderList(){
     d.style.animationDelay = Math.min(i*18, 260) + 'ms';
     const name = TYPE_NAME[r.type] || r.type || '网盘';
     const icon = TYPE_ICON[r.type] || '📁';
+    // 深度模式：保存按钮走 /go 按需洗白（收益链秒跳 / 原链实时转存约 10 秒）
+    // 浏览模式：直接展示快照里的链接
+    const saveHref = MODE === 'deep' && !r.mine
+      ? WORKER_API + '/go?url=' + encodeURIComponent(r.url)
+      : r.url;
     d.innerHTML = `
       <div class="card-top">
         <div class="ficon">${icon}</div>
@@ -382,8 +387,8 @@ function renderList(){
         ${r.updated ? `<span class="badge date">${esc(r.updated)}</span>` : ''}
       </div>
       <div class="card-actions">
-        <a class="btn-save" href="${esc(r.url)}" target="_blank" rel="noopener">💾 保存到网盘</a>
-        <button class="btn-copy" data-url="${esc(r.url)}">📋 复制链接</button>
+        <a class="btn-save" href="${esc(saveHref)}" target="_blank" rel="noopener">💾 保存到网盘</a>
+        <button class="btn-copy" data-url="${esc(saveHref)}">📋 复制链接</button>
       </div>`;
     frag.appendChild(d);
   });
