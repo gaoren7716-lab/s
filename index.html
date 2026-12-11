@@ -236,6 +236,8 @@ async function init(){
   $('toolbar') && window.addEventListener('scroll', () => {
     $('toolbar').classList.toggle('stuck', window.scrollY > 120);
   }, {passive:true});
+
+  backToBrowse();
 }
 
 async function loadSnapshot(){
